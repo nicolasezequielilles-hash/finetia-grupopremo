@@ -88,7 +88,7 @@ main{padding:22px 0 56px}
 @media (max-width:900px){.duo,.agc{grid-template-columns:minmax(0,1fr)}.agc .kpis{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}}
 ul.mirar{list-style:none;margin:0;padding:0}
 ul.mirar li{border-left:4px solid var(--accent-soft);padding:7px 0 7px 12px;margin:0 0 9px;font-size:13px;line-height:1.45;color:var(--ink-2)}
-ul.mirar li.r{border-left-color:var(--bad)} ul.mirar li.w{border-left-color:var(--warn)}
+ul.mirar li.r{border-left-color:var(--bad)} ul.mirar li.w{border-left-color:var(--warn)} ul.mirar li.g{border-left-color:var(--ok)}
 ul.mirar li b{display:block;color:var(--ink);font-size:15px;font-variant-numeric:tabular-nums}
 .lectura .cuerpo.corta{max-height:118px;overflow:hidden;position:relative}
 .lectura .cuerpo.corta:after{content:"";position:absolute;left:0;right:0;bottom:0;height:46px;background:linear-gradient(to bottom,rgba(255,255,255,0),var(--surface))}
@@ -290,6 +290,12 @@ ul.ents .cz{display:block;font-weight:400;font-size:11px;color:var(--ink-3);lett
 .kpi{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--accent-soft);border-radius:8px;padding:13px 15px 10px;box-shadow:var(--shadow)}
 .kpi.bad{border-top-color:var(--bad)}
 .kpi.warn{border-top-color:var(--warn)}
+.kpi.ok{border-top-color:var(--ok)}
+.exc-txt{font-size:14px;line-height:1.55;color:var(--ink-2);margin:0 0 12px}
+.exc-cfg{margin-top:12px;font-size:13px}
+.exc-cfg .fila{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;margin-top:10px}
+.exc-cfg label{display:flex;flex-direction:column;gap:4px;color:var(--ink-3)}
+.exc-cfg input{width:9em;font:inherit;font-size:15px;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
 .kpi .l{font-size:11px;color:var(--ink-3);letter-spacing:.1em;text-transform:uppercase;font-weight:500}
 .kpi .v{font-size:24px;font-weight:600;margin:3px 0 1px;letter-spacing:-.2px;color:var(--ink)}
 .kpi .v.bad{color:var(--bad)}
@@ -632,9 +638,9 @@ function spark(v, color, w, h){
   var pts = v.map(function(x, i){ return (i / (v.length - 1) * (w - 4) + 2).toFixed(1) + "," + (h - 3 - (x - lo) / sp * (h - 6)).toFixed(1); }).join(" ");
   return '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + " " + h + '" aria-hidden="true"><polyline points="' + pts + '" fill="none" stroke="' + color + '" stroke-width="1.8" stroke-linejoin="round"/></svg>';
 }
-function lineaPosicion(host, pos, acuerdo, semanas, alto){
+function lineaPosicion(host, pos, acuerdo, semanas, alto, exc){
   var W = host.clientWidth && host.clientWidth < 620 ? 360 : 1000, H = W < 700 ? 230 : (alto || 300), ml = W < 700 ? 50 : 62, mr = W < 700 ? 10 : 16, mt = 14, mb = 34, n = pos.length;
-  var lo = Math.min.apply(null, pos.concat([-acuerdo, 0])), hi = Math.max.apply(null, pos.concat([0]));
+  var lo = Math.min.apply(null, pos.concat([-acuerdo, 0])), hi = Math.max.apply(null, pos.concat([0], exc ? [exc.R + (exc.perm || 0)] : []));
   var pad = (hi - lo) * 0.08 || 1; lo -= pad; hi += pad;
   var x = function(i){ return ml + (W - ml - mr) * (n > 1 ? i / (n - 1) : .5); }, y = function(v){ return mt + (H - mt - mb) * (1 - (v - lo) / (hi - lo)); };
   var step = Math.pow(10, Math.floor(Math.log10((hi - lo) / 4))), k = (hi - lo) / 4 / step; step *= k < 1.5 ? 1 : k < 3.5 ? 2 : k < 7.5 ? 5 : 10;
@@ -642,6 +648,10 @@ function lineaPosicion(host, pos, acuerdo, semanas, alto){
   for (var t = Math.ceil(lo / step) * step; t <= hi; t += step) s += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + y(t) + '" y2="' + y(t) + '" stroke="var(--line)"/><text x="' + (ml - 8) + '" y="' + (y(t) + 4) + '" text-anchor="end" font-size="12" fill="var(--ink-3)">' + NF0.format(Math.round(t / 1e6)) + '</text>';
   s += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + y(0) + '" y2="' + y(0) + '" stroke="var(--ink-3)" stroke-width="1.2"/>';
   if (acuerdo) s += '<rect x="' + ml + '" y="' + y(-acuerdo) + '" width="' + (W - ml - mr) + '" height="' + Math.max(0, y(lo + pad) - y(-acuerdo)) + '" fill="var(--bad)" opacity=".06"/><line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + y(-acuerdo) + '" y2="' + y(-acuerdo) + '" stroke="var(--bad)" stroke-width="1.4" stroke-dasharray="6 5"/><text x="' + (W - mr) + '" y="' + (y(-acuerdo) - 6) + '" text-anchor="end" font-size="12" fill="var(--bad)">Acuerdos con bancos −' + NF0.format(Math.round(acuerdo / 1e6)) + '</text>';
+  if (exc) {             // v23: caja mínima de operación y franja del excedente permanente
+    if (exc.perm > 0) s += '<rect x="' + ml + '" y="' + y(exc.R + exc.perm) + '" width="' + (W - ml - mr) + '" height="' + Math.max(0, y(exc.R) - y(exc.R + exc.perm)) + '" fill="var(--ok)" opacity=".10"/>';
+    s += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + y(exc.R) + '" y2="' + y(exc.R) + '" stroke="var(--ok)" stroke-width="1.4" stroke-dasharray="6 5"/><text x="' + (ml + 6) + '" y="' + (y(exc.R) - 6) + '" font-size="12" fill="var(--ok)">Caja mínima ' + NF0.format(Math.round(exc.R / 1e6)) + (exc.perm > 0 ? ' · excedente permanente ' + NF0.format(Math.round(exc.perm / 1e6)) : "") + '</text>';
+  }
   var d = pos.map(function(v, i){ return (i ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1); }).join(" ");
   s += '<path d="' + d + " L" + x(n - 1) + " " + y(0) + " L" + x(0) + " " + y(0) + ' Z" fill="var(--s1)" opacity=".10"/><path d="' + d + '" fill="none" stroke="var(--s1)" stroke-width="2.4" stroke-linejoin="round"/>';
   var mn = Math.min.apply(null, pos), im = pos.indexOf(mn);
@@ -701,6 +711,54 @@ function panelCumplimiento(){
   return '<div class="panel"><div class="cump"><h3>Cumplimiento de cobranza</h3><input type="range" id="rng" min="0" max="100" step="10" value="' + Math.round(cumpl * 100) + '" aria-label="Cumplimiento de cobranza"><div class="val num">' + pct(cumpl) + '</div>' +
     '<div class="chips">' + [100,80,50,20,0].map(function(p){ return '<button data-c="' + p + '" aria-pressed="' + (Math.round(cumpl * 100) === p) + '">' + p + '%</button>'; }).join("") + '</div></div>' +
     '<div class="help">Qué parte de la cobranza sin fecha confirmada se cobra en la fecha esperada. Las facturas con fecha real informada por el equipo no se modifican. 100% es el escenario base.</div></div>';
+}
+function excedentesJS(pos0, pos, R){      // v23: la misma cuenta que portal.excedentes (servidor); acá se aplica al escenario de cobranza elegido
+  pos = (pos || []).map(function(v){ return +v || 0; }); R = Math.max(0, +R || 0); var p0 = +pos0 || 0;
+  var todas = [p0].concat(pos), piso = Math.min.apply(null, todas), sp = todas.indexOf(piso), perm = Math.max(0, piso - R), tr = Math.max(0, p0 - R - perm);
+  var bajo = null; for (var i = 0; i < pos.length; i++) if (pos[i] < R) { bajo = i + 1; break; }
+  var hasta = perm > 0 ? (sp || null) : bajo, esc2 = [], usado = 0;
+  if (tr > 0 && hasta) for (var j = 0; j < hasta; j++) { var nec = Math.min(tr, Math.max(0, p0 - pos[j])); if (nec > usado + 0.5) { esc2.push({semana:j + 1, importe:nec - usado}); usado = nec; } }
+  var serie = pos.map(function(v, k){ return Math.max(0, Math.min.apply(null, pos.slice(k)) - R); }), desde = null;
+  for (var k = 0; k < serie.length; k++) if (serie[k] > 0.5) { desde = k + 1; break; }
+  return {caja_minima:R, permanente:perm, transitorio:tr, hasta:hasta, escalera:esc2, piso:piso, semana_piso:sp, bajo_caja_minima:bajo, faltante:Math.max(0, R - piso), proyectado:{serie:serie, desde:desde, al_cierre:serie.length ? serie[serie.length - 1] : 0}};
+}
+function excBase(CM){ return CM.origen === "cargada" ? "cargada por Finanzas" : CM.origen === "mixta" ? "una empresa cargada y otra por semanas de pagos" : ((CM.semanas === 1 ? "1 semana" : NF1.format(CM.semanas).replace(/,0$/, "") + " semanas") + " de pagos promedio"); }
+function panelExcedentes(F, L){
+  var admin = D.publicacion && D.publicacion.rol === "admin";
+  if (!F.caja_minima) return admin ? '<div class="panel"><div class="help" style="margin:0">Excedentes de caja: este informe se calculó con un servidor anterior a la v23. Subí el backend nuevo y tocá «Actualizar ahora».</div></div>' : "";
+  var R = F.caja_minima.importe, X = excedentesJS(F.pos0, L.posicion, R), P = X.proyectado, hoy = X.permanente > 0 || X.transitorio > 0;
+  var h = '<div class="panel"><h3>Excedentes de caja · ' + NOMBRE[ent] + (Math.abs(cumpl - 1) > 1e-9 ? " · cumplimiento " + pct(cumpl) : "") + '</h3>';
+  h += '<div class="kpis">' + kpi("Caja mínima de operación", MM(R), excBase(F.caja_minima), "") +
+    kpi("Excedente permanente", X.permanente > 0 ? MM(X.permanente) : "—", X.permanente > 0 ? "no se necesita en ninguna de las 13 semanas: CAPEX o retiro de socios" : "nada que comprometer a largo plazo hoy", X.permanente > 0 ? "ok" : "") +
+    kpi("Excedente transitorio", X.transitorio > 0 ? MM(X.transitorio) : "—", X.transitorio > 0 ? "se usa hasta la semana " + X.hasta + ": colocaciones cortas escalonadas" : "nada para colocar a corto plazo", "") +
+    kpi("Al cierre del trimestre", P.al_cierre > 0 ? MM(P.al_cierre) : "—", P.desde ? "por encima de la caja mínima desde la semana " + P.desde : "la semana 13 queda debajo de la caja mínima", P.al_cierre > 0 ? "ok" : "") + '</div>';
+  var t;
+  if (X.permanente > 0) t = MM(X.permanente) + " no se necesitan en ninguna de las 13 semanas: se pueden reinvertir en CAPEX o destinar a retiro de socios." + (X.transitorio > 0 ? " Otros " + MM(X.transitorio) + " sobran hasta la semana " + X.hasta + " (del " + dm(D.semanas[X.hasta - 1].desde) + "): conviene colocarlos en cauciones o FCI escalonados, que venzan a medida que se necesitan." : "");
+  else if (X.transitorio > 0) t = "No hay excedente para comprometer a largo plazo: en la semana " + X.bajo_caja_minima + " la posición baja de la caja mínima. Hasta entonces sobran " + MM(X.transitorio) + " para colocaciones cortas y escalonadas.";
+  else t = "Hoy no hay excedente: en su punto más bajo la posición queda " + MM(X.faltante) + " por debajo de la caja mínima.";
+  if (!X.permanente && P.desde) t += " Desde la semana " + P.desde + " la posición queda por encima de la caja mínima hasta el final del trimestre: al cierre sobrarían " + MM(P.al_cierre) + " para planificar CAPEX o retiros, si el flujo se cumple.";
+  h += '<p class="exc-txt">' + t + '</p>';
+  if (X.escalera.length) {
+    var acu = 0;
+    h += '<details' + (X.escalera.length <= 5 ? ' open' : '') + '><summary>Colocaciones escalonadas: ' + X.escalera.length + ' vencimiento' + (X.escalera.length > 1 ? 's' : '') + ' por ' + MM(X.transitorio) + '</summary><div class="scrollx" style="margin-top:8px"><table><thead><tr><th>Colocación que vence en la semana</th><th>Importe</th><th>Acumulado</th></tr></thead><tbody>' + X.escalera.map(function(e){ acu += e.importe; return '<tr><td>Semana ' + e.semana + ' · ' + dm(D.semanas[e.semana - 1].desde) + ' al ' + dm(D.semanas[e.semana - 1].hasta) + '</td><td class="num">' + par(e.importe) + '</td><td class="num">' + par(acu) + '</td></tr>'; }).join("") + '</tbody></table></div></details>';
+  }
+  h += '<div class="help">Permanente: la posición más baja entre hoy y las 13 semanas, menos la caja mínima. Transitorio: lo que sobra hoy por encima de la caja mínima y del permanente; la tabla dice cuánto tiene que vencer cada semana para cubrir lo que se usa. Cambia con el cumplimiento de cobranza. Después de la semana 13 no hay flujo: lo del cierre del trimestre no es una promesa.</div>';
+  if (admin) {
+    var CH = D.flujo.HC.caja_minima || {}, CP = D.flujo.PM.caja_minima || {}, cfg = {caja_minima_semanas: (D.flujo.GRUPO.caja_minima || {}).semanas}, fijo = {HC: CH.origen === "cargada" ? CH.importe : null, PM: CP.origen === "cargada" ? CP.importe : null};
+    h += '<details class="exc-cfg"><summary>Cambiar la caja mínima de operación</summary><div class="fila">' +
+      '<label>Semanas de pagos<input id="cm_sem" type="number" min="0" max="13" step="0.5" value="' + esc(cfg.caja_minima_semanas != null ? cfg.caja_minima_semanas : 1) + '"></label>' +
+      '<label>Importe fijo HC (millones)<input id="cm_hc" type="number" min="0" step="1" placeholder="por semanas" value="' + (fijo.HC != null ? Math.round(fijo.HC / 1e6) : "") + '"></label>' +
+      '<label>Importe fijo PM (millones)<input id="cm_pm" type="number" min="0" step="1" placeholder="por semanas" value="' + (fijo.PM != null ? Math.round(fijo.PM / 1e6) : "") + '"></label>' +
+      '<button class="btn" id="cm_ok" type="button">Guardar</button></div><div class="help">Si cargás un importe, manda sobre la regla de semanas para esa empresa; vacío vuelve a la regla. La del Grupo es la suma de las dos. Se aplica al informe que ven los accionistas.</div></details>';
+  }
+  return h + '</div>';
+}
+function accionesExcedentes(){
+  var b = $("cm_ok"); if (!b) return;
+  b.onclick = function(){
+    var v = function(id){ var x = $(id).value.trim(); return x === "" ? null : Math.max(0, +x) * 1e6; };
+    llamar("PUT", "/api/v1/portal/config", {caja_minima_semanas: +$("cm_sem").value, caja_minima: {HC: v("cm_hc"), PM: v("cm_pm")}}).then(cargar).catch(function(e){ alert(e.message); });
+  };
 }
 function lineas(d, S, n){
   // arma las filas del flujo; con el escenario elegido solo cambian las tres líneas de cobranza
@@ -871,6 +929,10 @@ function panelQueMirar(){
   if (av > 0) it.push(["r", MM(av), "en cuotas vencidas de planes de ARCA, con pago programado en el último día permitido"]);
   if (pv > 0) it.push(["r", MM(pv), "de deuda con proveedores ya vencida"]);
   if (ent === "GRUPO" && C.vencido > 0) it.push(["", MM(C.vencido), "de cartera de clientes vencida (" + pct(C.vencido / (C.importe || 1)) + " del total a cobrar)"]);
+  var X = F.excedentes;          // v23: excedentes sobre la caja mínima, escenario base
+  if (X && X.permanente > 0) it.push(["g", MM(X.permanente), "de excedente permanente sobre la caja mínima: disponible para CAPEX o retiro de socios (detalle en Flujo de caja)"]);
+  if (X && X.transitorio > 0) it.push(["g", MM(X.transitorio), "de excedente transitorio hasta la semana " + X.hasta + ": para colocaciones cortas escalonadas"]);
+  if (X && !X.permanente && X.proyectado && X.proyectado.desde) it.push(["g", MM(X.proyectado.al_cierre), "por encima de la caja mínima al cierre del trimestre (desde la semana " + X.proyectado.desde + "), si el flujo se cumple"]);
   var h = '<div class="panel"><h3>Qué mirar</h3>';
   h += it.length ? '<ul class="mirar">' + it.map(function(x){ return '<li class="' + x[0] + '"><b>' + x[1] + '</b>' + x[2] + '</li>'; }).join("") + '</ul>' : '<div class="help" style="margin:0">Sin alertas: la posición queda dentro de los acuerdos durante las 13 semanas y no hay importes vencidos.</div>';
   if (ent === "GRUPO") h += '<div class="help">Para el grupo se suman los acuerdos de las dos empresas, lo que supone pasar fondos de PM a HC. Sin pasar fondos, el margen mínimo es ' + MM(Math.min.apply(null, F.margen_sin_intercompany || F.margen)) + '.</div>';
@@ -938,6 +1000,7 @@ function vistaFlujo(){
   var h = '<div class="barra">' + selector() + '<span class="help" style="margin:0">Trimestre móvil: semanas del ' + dm(D.semanas[0].desde) + ' al ' + dm(D.semanas[n - 1].hasta) + '</span></div>' + panelCumplimiento();
   h += '<div class="kpis">' + kpi("Punto más bajo", MM(mn), "semana " + (L.posicion.indexOf(mn) + 1), faltan > 0 ? "bad" : "ok") + kpi("Faltan sobre acuerdos", faltan > 0 ? MM(faltan) : "—", F.acuerdo ? "acuerdos " + MM(F.acuerdo) : "sin acuerdo", faltan > 0 ? "bad" : "ok") +
     kpi("Ingresos · 13 semanas", MM(SUMA(L.ingresos)), pct(cumpl) + " de cumplimiento", "") + kpi("Egresos · 13 semanas", MM(SUMA(L.egresos)), "no cambian con el cumplimiento", "") + '</div>';
+  h += panelExcedentes(F, L);
   h += '<div class="panel"><h3>Posición bancaria acumulada · ' + NOMBRE[ent] + (Math.abs(cumpl - 1) > 1e-9 ? " · cumplimiento " + pct(cumpl) : "") + '</h3><div class="chart" id="ch_pos"></div></div>';
   h += '<div class="panel"><h3>Ingresos y egresos por semana · ' + NOMBRE[ent] + '</h3><div class="legend"><span><i style="background:var(--s1)"></i>Ingresos</span><span><i style="background:var(--s2);border:1px solid var(--s2b)"></i>Egresos</span></div><div class="chart" id="ch_bar"></div></div>';
   h += '<div class="panel"><h3>Flujo de caja trimestral · ' + NOMBRE[ent] + '</h3>' + tablaFlujo(L, n, F, F.pos0) + notaProveedores() + notaImpuestos() + '</div>';
@@ -948,7 +1011,9 @@ function vistaFlujo(){
   h += panelPrecision();
   h += '<details class="panel"><summary>Cómo se arma este flujo</summary><div class="help" style="font-size:13px;line-height:1.65;margin-top:10px">Saldos: Excel diario de Tesorería (cuentas corrientes y acuerdos de descubierto). Cobranzas: cuentas a cobrar por fecha de vencimiento; lo vencido se cobra la semana siguiente; AESA paga a 30 días desde la factura; las cobranzas confirmadas por el equipo toman la fecha real. Pagos: deuda a proveedores del sistema, cheques propios diferidos, planes de ARCA (pagados en el último día permitido), sueldos, impuestos y el ritmo de pagos reciente de los extractos bancarios. No incluye operaciones entre las empresas del grupo.</div></details>';
   $("vista").innerHTML = h;
-  lineaPosicion($("ch_pos"), L.posicion, F.acuerdo, D.semanas);
+  var XC = F.caja_minima ? excedentesJS(F.pos0, L.posicion, F.caja_minima.importe) : null;
+  lineaPosicion($("ch_pos"), L.posicion, F.acuerdo, D.semanas, 0, XC && (XC.permanente > 0 || XC.transitorio > 0 || XC.proyectado.desde) ? {R:XC.caja_minima, perm:XC.permanente} : null);
+  accionesExcedentes();
   barrasSemanales($("ch_bar"), L.ingresos, L.egresos, D.semanas);
 }
 function panelPrecision(){
