@@ -129,7 +129,7 @@ table.pnl tr.grp td:first-child button span{display:inline-block;width:1.1em;col
 table.pnl tr.det td{color:var(--ink-2);font-size:12px}
 table.pnl tr.det td:first-child{padding-left:28px}
 table.pnl td.neg{color:var(--bad)}
-.pnl-sup{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px 24px;font-size:13px;color:var(--ink-2)}
+.pnl-sup{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px 24px;font-size:13px;color:var(--ink-2)}
 .pnl-sup b{color:var(--ink)}
 .eq-barra{position:relative;height:30px;border-radius:6px;background:var(--surface-2);border:1px solid var(--line);margin:10px 0 6px;overflow:hidden}
 .eq-barra .v{position:absolute;left:0;top:0;bottom:0;background:var(--s2);opacity:.9}
@@ -1870,12 +1870,15 @@ function vistaResultados(){
   h += '<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px"><h3 style="margin:0">P&amp;L de gestión</h3>' +
     '<div class="seg" role="group" aria-label="Columnas"><button data-pnlv="mes" aria-pressed="' + (pnlV.vista === "mes") + '">Mes a mes</button><button data-pnlv="trim" aria-pressed="' + (pnlV.vista === "trim") + '">Por trimestre</button></div></div>' +
     tablaPnl(R) + '<div class="help">Tocá un grupo de costos para ver sus rubros. Los costos van entre paréntesis. Las columnas sombreadas son proyección. El EBITDA y el resultado son los mismos del P&amp;L de gestión; cambia solo cómo se agrupan los costos (variables y fijos).</div></div>';
+  var recL = R.lineas.filter(function(l){ return l.tipo === "recupero"; })[0], mayus = function(t){ return String(t || "").replace(/^./, function(c){ return c.toUpperCase(); }); };
   var vari = Object.keys(S.variables || {}).map(function(k){ return [k, S.variables[k]]; }).filter(function(x){ return x[1] >= 0.0005; }).sort(function(a, b){ return b[1] - a[1]; });
   h += '<div class="panel"><h3>Cómo se proyecta</h3><div class="pnl-sup">' +
     '<div><b>Ventas.</b> ' + esc((S.nota_ingresos || "").replace(/^Ingresos: (.)/, function(_, c){ return c.toUpperCase(); })) + '</div>' +
     '<div><b>Costos variables.</b> Su % de las ventas de ' + mesLargo(S.desde) + ' a ' + mesLargo(S.hasta) + ': ' + vari.map(function(x){ return esc(x[0]) + " " + pc1(x[1]); }).join(" · ") + '.</div>' +
-    '<div><b>Recupero de costos.</b> ' + pc1(S.recupero_pct) + ' de las ventas, como en los últimos ' + S.meses_base + ' meses.</div>' +
-    '<div><b>Costos fijos, administración y gastos financieros.</b> Promedio de los últimos ' + S.meses_fijos + ' meses, ajustado mes a mes por la inflación esperada (' + pc1(S.inflacion_anual) + ' anual' + (admin ? ', se cambia en Administración' : '') + ').</div>' +
+    '<div><b>Recupero de costos.</b> ' + (S.recupero && S.recupero.modo === "ajustes" && recL ? esc(mayus(recL.nota)) + '.' : pc1(S.recupero_pct) + ' de las ventas, como en los últimos ' + S.meses_base + ' meses.') + '</div>' +
+    '<div><b>Costos fijos y administración.</b> Promedio de los últimos ' + S.meses_fijos + ' meses, ajustado mes a mes por la inflación esperada (' + pc1(S.inflacion_anual) + ' anual' + (admin ? ', se cambia en Administración' : '') + ').</div>' +
+    '<div><b>Gastos financieros.</b> ' + (S.financieros && S.financieros.length ? S.financieros.map(function(f){ return '<i>' + esc(f.nombre) + '</i>: ' + esc(f.nota); }).join(". ") + '.'
+      : 'Promedio de los últimos ' + S.meses_fijos + ' meses, ajustado por la inflación esperada.') + '</div>' +
     '</div>' + (admin ? '<div class="help">Fuente: P&amp;L de gestión ' + esc((R.anios || []).join(" y ")) + '. ' + (R.control && !R.control.cuadra ? "" : "Control: los rubros suman los totales del archivo en todos los meses con real. ") +
       'Qué rubro es variable se deduce por su nombre; si alguno quedó mal clasificado, se corrige en la configuración del cliente.</div>' : '') + '</div>';
   if (admin && R.control && !R.control.cuadra) h += '<div class="banner bad"><b>El P&amp;L no cierra con sus propios totales:</b><ul style="margin:6px 0 0;padding-left:18px">' + R.control.diferencias.map(function(d){ return '<li>' + esc(d) + '</li>'; }).join("") + '</ul></div>';
